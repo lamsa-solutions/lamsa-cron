@@ -1,0 +1,27 @@
+# Backup outside check (public repo lamsa-solutions/lamsa-cron, .github/workflows/watch.yml). No secrets.
+# Fails only when the site is down twice a minute apart; GitHub then emails the account. GitHub runs this late
+# (often 45 minutes), so the 5-minute check is the Cloudflare one (worker.js).
+name: watch
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+permissions: {}
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: site and shop pages answer
+        run: |
+          up() {
+            curl -fsS --max-time 30 https://lamsa.solutions/api/health || return 1
+            for p in sanee-alsaada s/sanee-alsaada sanee-alsaada/loyalty; do
+              curl -fsSL --max-time 30 -o /dev/null "https://lamsa.solutions/$p" || return 1
+            done
+          }
+          up && exit 0
+          sleep 60
+          up && exit 0
+          echo "::error::lamsa.solutions is down (checked twice)"
+          exit 1
